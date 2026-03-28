@@ -1,0 +1,15 @@
+# ── Core (your originals, kept) ───────────────────────────────
+langchain
+langchain-community
+langchain-openai
+langchain-text-splitters
+sentence-transformers          # HuggingFaceEmbeddings — your original model
+streamlit                      # UI — your original
+openai                         # ChatOpenAI — your original
+
+faiss-cpu                      # FAISS vectorstore — your original
+pypdf                          # PDF support (optional — .txt and .md work without it)
+
+# ── Testing ───────────────────────────────────────────────────
+pytest
+pytest-asyncio
