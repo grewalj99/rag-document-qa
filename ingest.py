@@ -1,19 +1,9 @@
 """
-ingest.py
-─────────
-Document ingestion pipeline — evolved from your original.
-
-Your version:
-  TextLoader("data/sample.txt") → split → embed → FAISS.save_local()
-
-This version adds:
-  • Scans an entire folder (not just one hardcoded file)
+  • Scans an entire folder
   • Skips already-indexed files using SHA-256 content hashing
   • Stores a manifest.json so the app knows what's indexed
   • Supports .txt, .md, and .pdf out of the box
   • Attaches source metadata to every chunk (filename, page number)
-
-The core pattern — load → split → embed → FAISS — is identical to yours.
 """
 
 import hashlib
@@ -38,11 +28,7 @@ from config import (
     VECTORSTORE_DIR,
 )
 
-
-# ──────────────────────────────────────────────────────────────
-# Manifest helpers
-# (tracks which files are already indexed so we don't re-ingest)
-# ──────────────────────────────────────────────────────────────
+# Tracks which files are already indexed so we don't re-ingest
 
 def load_manifest() -> dict:
     """Load the manifest that records indexed file hashes."""
@@ -60,10 +46,7 @@ def file_hash(path: Path) -> str:
     """SHA-256 of file contents — used to detect unchanged files."""
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
-
-# ──────────────────────────────────────────────────────────────
 # Loaders
-# ──────────────────────────────────────────────────────────────
 
 def load_file(path: Path) -> list:
     """
@@ -72,16 +55,11 @@ def load_file(path: Path) -> list:
     """
     ext = path.suffix.lower()
     if ext == ".pdf":
-        # PyPDFLoader adds page numbers to metadata automatically
         return PyPDFLoader(str(path)).load()
     else:
-        # Your original: TextLoader ✓
         return TextLoader(str(path), encoding="utf-8").load()
 
-
-# ──────────────────────────────────────────────────────────────
 # Main ingestion function
-# ──────────────────────────────────────────────────────────────
 
 def ingest(data_dir: str = DATA_DIR, force: bool = False) -> dict:
     """
@@ -100,7 +78,7 @@ def ingest(data_dir: str = DATA_DIR, force: bool = False) -> dict:
     if not data_path.exists():
         raise FileNotFoundError(f"Data directory not found: {data_dir}")
 
-    # ── 1. Discover files ──────────────────────────────────────
+    # Discover files
     all_files = [
         f for f in data_path.rglob("*")
         if f.suffix.lower() in SUPPORTED_EXTENSIONS
@@ -110,7 +88,7 @@ def ingest(data_dir: str = DATA_DIR, force: bool = False) -> dict:
         print(f"No supported files found in {data_dir}")
         return {"new": 0, "skipped": 0, "total_chunks": 0}
 
-    # ── 2. Filter to new/changed files ────────────────────────
+    # Filter to new/changed files
     to_ingest = []
     skipped = []
 
@@ -131,7 +109,7 @@ def ingest(data_dir: str = DATA_DIR, force: bool = False) -> dict:
 
     print(f"Ingesting {len(to_ingest)} file(s), skipping {len(skipped)}...")
 
-    # ── 3. Load documents ─────────────────────────────────────
+    # Load documents
     all_docs = []
     for path, _ in to_ingest:
         docs = load_file(path)
@@ -141,9 +119,7 @@ def ingest(data_dir: str = DATA_DIR, force: bool = False) -> dict:
         all_docs.extend(docs)
         print(f"  Loaded: {path.name} ({len(docs)} page(s))")
 
-    # ── 4. Split into chunks ───────────────────────────────────
-    # Your original: RecursiveCharacterTextSplitter(chunk_size=500, overlap=100) ✓
-    # Same splitter, now pulls values from config so they're easy to tune.
+    # Split into chunks 
     splitter = RecursiveCharacterTextSplitter(
         chunk_size=CHUNK_SIZE,
         chunk_overlap=CHUNK_OVERLAP,
@@ -152,8 +128,7 @@ def ingest(data_dir: str = DATA_DIR, force: bool = False) -> dict:
     chunks = splitter.split_documents(all_docs)
     print(f"  Split into {len(chunks)} chunks")
 
-    # ── 5. Embed + store ───────────────────────────────────────
-    # Your original: HuggingFaceEmbeddings + FAISS ✓ (identical)
+    # Embed + store
     embeddings = HuggingFaceEmbeddings(model_name=EMBEDDING_MODEL)
 
     vectorstore_path = Path(VECTORSTORE_DIR)
@@ -167,13 +142,13 @@ def ingest(data_dir: str = DATA_DIR, force: bool = False) -> dict:
         existing.add_documents(chunks)
         existing.save_local(VECTORSTORE_DIR)
     else:
-        # First run — create from scratch (same as your original)
+        # First run — create from scratch 
         print("  Creating new vectorstore...")
         vectorstore_path.mkdir(exist_ok=True)
         vs = FAISS.from_documents(chunks, embeddings)
         vs.save_local(VECTORSTORE_DIR)
 
-    # ── 6. Update manifest ────────────────────────────────────
+    # Update manifest 
     from datetime import datetime
     for path, h in to_ingest:
         chunk_count = sum(1 for c in chunks if c.metadata.get("source") == path.name)
@@ -193,10 +168,6 @@ def ingest(data_dir: str = DATA_DIR, force: bool = False) -> dict:
     print(f"\nDone. {summary}")
     return summary
 
-
-# ──────────────────────────────────────────────────────────────
-# CLI entry point
-# ──────────────────────────────────────────────────────────────
 
 if __name__ == "__main__":
     import argparse
