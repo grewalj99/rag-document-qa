@@ -8,12 +8,10 @@ Upload PDFs, notes, or markdown files and get context-aware, source-grounded ans
 - Semantic search over documents using vector embeddings (FAISS)
 - RAG pipeline combining retrieval + LLM generation
 - Supports .txt, .md, .pdf files
-- Real-time streaming responses via Streamlit UI
 - Incremental indexing with SHA-256 deduplication
 - MMR retrieval to reduce redundant context and improve answer quality
 - Source attribution for transparency and trust
 - Conversation memory across multiple queries
-
 
 ## Quickstart
 
@@ -34,16 +32,16 @@ streamlit run app.py
 Document
     │
     ▼
-Chunking   (chunk_size=500, overlap=100)
+Chunking    (chunk_size=500, overlap=100)
     │
     ▼
-Embeddings            (all-MiniLM-L6-v2)
+Embeddings      (all-MiniLM-L6-v2)
     │
     ▼
-FAISS Vector Store                (persisted to disk)
+FAISS Vector Store              
     │
-    ▼  query time
-Query → MMR Retriever (diverse + relevant)                  
+    ▼  
+Query → MMR Retriever   (diverse + relevant)                  
     │
     ▼
 LML Generation (OpenAI GPT)
