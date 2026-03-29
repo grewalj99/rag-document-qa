@@ -1,8 +1,8 @@
 # RAG-Powered Document Intelligence System                 
 
-An AI-powered knowledge assistant that enables natural language question answering over your personal documents using Retrieval-Augmented Generation (RAG).
+An AI-powered document intelligence system that enables natural language question answering over your personal documents using Retrieval-Augmented Generation (RAG).
 
-Upload PDFs, notes, or markdown files and get context-aware, source-grounded answers in real time.
+Supports semantic search over PDFs, notes, and markdown files to deliver context-aware, source-grounded answers in real time.
 
 ## Features
 - Semantic search over documents using vector embeddings (FAISS)
