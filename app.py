@@ -1,20 +1,5 @@
 """
-app.py
-──────
-Streamlit RAG app — evolved from your original.
-
-Your version:
-  load_rag_components() → text_input → retriever.invoke() → rag_chain.invoke()
-
-This version keeps your exact LCEL chain pattern and adds:
-  • Streaming responses (tokens appear as they generate)
-  • Chat history with st.session_state (multi-turn conversation)
-  • Source citations panel — shows which chunks were retrieved + scores
-  • In-app file uploader (no need to run ingest.py separately)
-  • Graceful "no vectorstore yet" state
-
-Run:
-  streamlit run app.py
+Run: streamlit run app.py
 """
 
 import os
@@ -40,9 +25,7 @@ from config import (
 )
 from ingest import ingest
 
-# ──────────────────────────────────────────────────────────────
 # Page config
-# ──────────────────────────────────────────────────────────────
 
 st.set_page_config(
     page_title="Knowledge Base Q&A",
@@ -50,23 +33,14 @@ st.set_page_config(
     layout="wide",
 )
 
-# ──────────────────────────────────────────────────────────────
-# Helpers — identical to your original format_docs ✓
-# ──────────────────────────────────────────────────────────────
-
 def format_docs(docs: list) -> str:
-    """Turn retrieved Document objects into a single context string.
-    Your original function — unchanged."""
+    """Turn retrieved Document objects into a single context string."""
     return "\n\n".join(doc.page_content for doc in docs)
-
 
 def vectorstore_exists() -> bool:
     return (Path(VECTORSTORE_DIR) / "index.faiss").exists()
 
-
-# ──────────────────────────────────────────────────────────────
 # RAG component loader
-# ──────────────────────────────────────────────────────────────
 
 @st.cache_resource
 def load_rag_components():
@@ -79,19 +53,18 @@ def load_rag_components():
 
     2. LLM uses streaming=True so tokens stream to the UI in real time.
     """
-    # ── Embeddings ── your original model, unchanged ✓
+    # Embeddings 
     embeddings = HuggingFaceEmbeddings(model_name=EMBEDDING_MODEL)
 
-    # ── Vectorstore ── your original FAISS.load_local ✓
+    # Vectorstore 
     vectorstore = FAISS.load_local(
         VECTORSTORE_DIR,
         embeddings,
-        allow_dangerous_deserialization=True,   # your original flag ✓
+        allow_dangerous_deserialization=True,   
     )
 
-    # ── Retriever ──
-    # Your original: as_retriever(score_threshold=0.7, k=3)
-    # Upgraded to MMR: fetches fetch_k candidates, re-ranks for diversity
+    # Retriever
+    # MMR: fetches fetch_k candidates, re-ranks for diversity
     retriever = vectorstore.as_retriever(
         search_type="mmr",
         search_kwargs={
@@ -101,15 +74,14 @@ def load_rag_components():
         },
     )
 
-    # ── LLM ── your original ChatOpenAI, streaming added ✓
+    # LLM 
     llm = ChatOpenAI(
         model=LLM_MODEL,
         temperature=LLM_TEMPERATURE,
         streaming=True,
     )
 
-    # ── Prompt ──
-    # Upgraded from your original: adds chat history + explicit citation instruction
+    # Prompt
     prompt = PromptTemplate(
         input_variables=["context", "question", "history"],
         template="""You are a helpful assistant answering questions from a personal knowledge base.
@@ -128,8 +100,7 @@ Question: {question}
 Answer:""",
     )
 
-    # ── LCEL RAG chain ──
-    # Your original pattern ✓ — history injected as an extra passthrough
+    # LCEL RAG chain 
     rag_chain = (
         {
             "context": retriever | format_docs,
@@ -143,10 +114,7 @@ Answer:""",
 
     return rag_chain, retriever, vectorstore
 
-
-# ──────────────────────────────────────────────────────────────
 # Session state init
-# ──────────────────────────────────────────────────────────────
 
 if "messages" not in st.session_state:
     st.session_state.messages = []   # [{role, content}]
@@ -154,15 +122,12 @@ if "messages" not in st.session_state:
 if "history_text" not in st.session_state:
     st.session_state.history_text = ""
 
-
-# ──────────────────────────────────────────────────────────────
-# Sidebar — file uploader + index status
-# ──────────────────────────────────────────────────────────────
+# Sidebar: file uploader + index status
 
 with st.sidebar:
     st.header("Knowledge Base")
 
-    # ── Upload files ──
+    # Upload files
     uploaded = st.file_uploader(
         "Upload documents",
         type=["txt", "md", "pdf"],
@@ -189,7 +154,7 @@ with st.sidebar:
 
     st.divider()
 
-    # ── Index status ──
+    # Index status
     if vectorstore_exists():
         manifest_path = Path("vectorstore/manifest.json")
         if manifest_path.exists():
@@ -205,20 +170,16 @@ with st.sidebar:
 
     st.divider()
 
-    # ── Clear chat ──
+    # Clear chat
     if st.button("Clear conversation"):
         st.session_state.messages = []
         st.session_state.history_text = ""
         st.rerun()
 
-
-# ──────────────────────────────────────────────────────────────
 # Main chat UI
-# ──────────────────────────────────────────────────────────────
 
 st.title("📚 Knowledge Base Q&A")
 
-# Guard: no vectorstore yet
 if not vectorstore_exists():
     st.info("Upload and index some documents in the sidebar to get started.")
     st.stop()
@@ -237,7 +198,7 @@ for msg in st.session_state.messages:
                     st.caption(f"**{s['source']}** — score `{s['score']:.3f}`")
                     st.caption(f"> {s['excerpt']}")
 
-# ── Chat input ────────────────────────────────────────────────
+# Chat input 
 question = st.chat_input("Ask a question about your documents…")
 
 if question:
@@ -247,7 +208,6 @@ if question:
         st.markdown(question)
 
     # Retrieve sources (separate call so we can display them)
-    # This mirrors your original: docs = retriever.invoke(question) ✓
     retrieved_docs = retriever.invoke(question)
 
     if not retrieved_docs:
@@ -256,7 +216,7 @@ if question:
         st.stop()
 
     # Format sources for display
-    # FAISS MMR doesn't return scores directly — we do a second similarity
+    # FAISS MMR doesn't return scores directly so we do a second similarity
     # search just to get scores for display (retrieval is already done above)
     scored = vectorstore.similarity_search_with_relevance_scores(question, k=RETRIEVER_K)
     sources = [
@@ -268,23 +228,17 @@ if question:
         for doc, score in scored
     ]
 
-    # Stream the answer — upgraded from your rag_chain.invoke() ✓
     with st.chat_message("assistant"):
-        # st.write_stream consumes the generator and streams tokens live
         answer = st.write_stream(rag_chain.stream(question))
 
-        # Show sources inline after the answer
         with st.expander("Sources retrieved", expanded=True):
             for s in sources:
                 st.caption(f"**{s['source']}** — score `{s['score']:.3f}`")
                 st.caption(f"> {s['excerpt']}")
 
-    # Persist to session state
     st.session_state.messages.append({
         "role": "assistant",
         "content": answer,
         "sources": sources,
     })
-
-    # Update conversation history for next turn's context
     st.session_state.history_text += f"\nUser: {question}\nAssistant: {answer}\n"
