@@ -1,17 +1,17 @@
 # RAG-Powered Document Intelligence System                 
 
-An AI-powered document intelligence system that enables natural language question answering over your personal documents using Retrieval-Augmented Generation (RAG).
+An AI-powered document intelligence system that enables natural language question answering over personal documents using Retrieval-Augmented Generation (RAG).
 
 Supports semantic search over PDFs, notes, and markdown files to deliver context-aware, source-grounded answers in real time.
 
 ## Features
-- Semantic search over documents using vector embeddings (FAISS)
-- RAG pipeline combining retrieval + LLM generation
+- Semantic search over documents using FAISS vector embeddings
+- End-to-end RAG pipeline (retrieval + LLM-based generation)  
 - Supports .txt, .md, .pdf files
-- Incremental indexing with SHA-256 deduplication
-- MMR retrieval to reduce redundant context and improve answer quality
-- Source attribution for transparency and trust
-- Conversation memory across multiple queries
+- Incremental indexing with SHA-256 hashing to skip unchanged files
+- MMR-based retrieval to reduce redundant context
+- Source citations included in responses 
+- Maintains conversation context across queries
 
 ## Quickstart
 
@@ -29,25 +29,25 @@ streamlit run app.py
 ## RAG pipeline
 
 ```
-Document
+Documents
     │
     ▼
-Chunking    (chunk_size=500, overlap=100)
+Chunking  (chunk_size=500, overlap=100)
     │
     ▼
-Embeddings      (all-MiniLM-L6-v2)
+Embeddings  (all-MiniLM-L6-v2)
     │
     ▼
 FAISS Vector Store              
     │
     ▼  
-Query → MMR Retriever   (diverse + relevant)                  
+Query → MMR Retriever  (fetch_k=20 → top_k=4)                  
     │
     ▼
-LML Generation (OpenAI GPT)
+LML Generation  (OpenAI GPT)
     │
     ▼
-Answer + source citations
+Answer with source citations
 ```
 
 
